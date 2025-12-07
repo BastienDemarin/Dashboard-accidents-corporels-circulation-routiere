@@ -1,0 +1,13 @@
+# Ignorer le dossier contenant des données
+data/
+
+# Ignorer les fichiers de cache Python
+__pycache__/
+
+# Ignorer les fichiers de cache DS_Store
+.DS_Store
+
+# Ignorer l'environnement virtuel
+env/
+venv/
+
