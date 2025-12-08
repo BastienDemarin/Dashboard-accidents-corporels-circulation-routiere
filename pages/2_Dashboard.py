@@ -173,12 +173,6 @@ def create_choropleth_map(data: pl.DataFrame, geojson: dict):
 
     fig.update_layout(
         margin={"r": 0, "t": 30, "l": 0, "b": 0},
-        title={
-            'text': "Accidents par département",
-            'x': 0.5,
-            'xanchor': 'center',
-            'font': {'size': 18, 'color': '#333'}
-        },
         font=dict(family="Arial, sans-serif"),
         paper_bgcolor='white',
         plot_bgcolor='white',
@@ -203,10 +197,10 @@ def create_choropleth_map(data: pl.DataFrame, geojson: dict):
 
 
 
-def create_sidebar_filters(min_date: dt.date, max_date: dt.date) -> Tuple[dt.date, dt.date]:
+def create_date_filter(min_date: dt.date, max_date: dt.date) -> Tuple[dt.date, dt.date]:
     """Crée les filtres dans la sidebar."""
     with st.sidebar:
-        st.header("📅 Filtres")
+        st.header("Filtres")
         date_range = st.date_input(
             "Période d'analyse",
             value=(min_date, max_date),
@@ -223,11 +217,18 @@ def create_sidebar_filters(min_date: dt.date, max_date: dt.date) -> Tuple[dt.dat
         
         # Retour par défaut si invalide
         return min_date, max_date
+    
+def create_multiselect(label: str, df: pl.DataFrame, col: str) -> list:
+    """Crée les filtres dans la sidebar."""
+    with st.sidebar:
+        values = df.select(col).unique().to_series().sort(descending=False).to_list()
+        selected_values = st.multiselect(label=label,options=values)
+        return selected_values
 
 
 def main():
     """Fonction principale de l'application."""
-    st.header("🗺️ Carte des accidents de la route en 2024", divider="red")
+    st.header("Statistiques générales", divider="red")
     
     # Chargement des données
     df_caract = load_and_preprocess_caract()
@@ -235,9 +236,9 @@ def main():
     geojson = load_geojson(GEOJSON_PATH)
     
     # Filtres sidebar
-    start_date, end_date = create_sidebar_filters(*DATE_RANGE)
+    start_date, end_date = create_date_filter(*DATE_RANGE)
     df_caract_filtered = filter_by_date_range(df_caract, start_date, end_date)
-    
+ 
     # Affichage des métriques clés
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -254,31 +255,33 @@ def main():
 
     with col1:
         # Évolution mensuelle
-        st.subheader("Évolution temporelle")
+        st.subheader("Évolution mensuelles du nombre d'accidents",divider="red")
         monthly_data = aggregate_by_column(df_caract_filtered, "mois", sort_by="mois")
         st.altair_chart(create_line_chart(data=monthly_data, x="mois", y ="accidents", color ="red",height = 400), use_container_width=True)
 
     with col2:
         # Carte choroplèthe
-        st.subheader("Répartition géographique des accidents")
+        st.subheader("Répartition géographique des accidents",divider="red")
         dept_data = aggregate_accidents_by_department(df_caract_filtered)
         fig_map = create_choropleth_map(dept_data, geojson)
         st.plotly_chart(fig_map)
 
     
     # Analyses statistiques
-    st.subheader("Analyses statistiques")
-    
+
     col1, col2, col3 = st.columns(3)
     
     with col1:
+        st.subheader("Répartition des victimes par genre",divider="red")
         gender_data = aggregate_by_column(df_usagers, "Genre", sort_by="Genre")
         st.altair_chart(create_pie_chart(data=gender_data,theta="accidents", color_col="Genre" , height= 300), use_container_width=True)
     with col2:
+        st.subheader("Répartition  des victimes par âge",divider="red")
         age_data = aggregate_by_column(df_usagers, "Age", sort_by="Age")
         st.altair_chart(create_vertical_bar_chart(data=age_data,x="Age",y="accidents",color="red",height=300), use_container_width=True)
     
     with col3:
+        st.subheader("Répartition des victimes par type de trajet",divider="red")
         trajet_data = aggregate_by_column(df_usagers, "trajet_txt")
         st.altair_chart(create_horizontal_bar_chart(data = trajet_data,y ="trajet_txt", x="accidents",y_title="Type de trajet",x_title="Nombre d'accidents", color= "blue",height = 300))
     
