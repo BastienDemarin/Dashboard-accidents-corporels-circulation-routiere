@@ -2,6 +2,12 @@
 
 Ce projet est un tableau de bord réalisé avec streamlit sur les données des accidents de la routes qui se sont produit en France en 2024.
 
+## Utilisation
+
+```
+streamlit run stream_app.py
+```
+
 ## Fonctionnalités et Sections du Tableau de Bord
 
 Le tableau de bord est organisé en plusieurs sections thématiques, accessibles via le menu de navigation latéral gauche :
@@ -48,4 +54,5 @@ Il est crucial de noter que :
 * Ce tableau de bord présente une analyse statistique et ne doit pas être interprété comme une source de données officielle sans vérification auprès de l'ONISR.
 
 ---
+
 
