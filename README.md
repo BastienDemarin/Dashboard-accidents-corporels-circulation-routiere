@@ -21,11 +21,11 @@ Voici un aperçu des pages disponibles :
 
 | Visualisation | Description |
 | :---: | :--- |
-| ![Tableau de bord générale](output/dashboard_page.png) |
-| ![Temporalité](output/temporelle_page.png) |
-| ![Description des victimes](output/victimes_page.png) |
-| ![Exploraton des données](output/exploration_page.png) |
-| ![Fiches récapitulatives](output/fiche_page.png) |
+| ![Tableau de bord générale](output/dashboard_page.png) |Tableau de bord générale|
+| ![Temporalité](output/temporelle_page.png) |Temporalité|
+| ![Description des victimes](output/victimes_page.png) |Description des victimes|
+| ![Exploraton des données](output/exploration_page.png) |Exploraton des données|
+| ![Fiches récapitulatives](output/fiche_page.png) |Fiches récapitulatives|
 
 
 ---
@@ -48,3 +48,4 @@ Il est crucial de noter que :
 * Ce tableau de bord présente une analyse statistique et ne doit pas être interprété comme une source de données officielle sans vérification auprès de l'ONISR.
 
 ---
+
