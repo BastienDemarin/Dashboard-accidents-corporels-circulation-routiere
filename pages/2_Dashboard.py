@@ -1,11 +1,15 @@
 import streamlit as st
 import polars as pl
+import pandas as pd
 import datetime as dt
 import plotly.express as px
 import altair as alt
 import json
 from typing import Dict, Tuple, Optional
 from pathlib import Path
+from src.plots.figures import create_vertical_bar_chart, create_horizontal_bar_chart, create_pie_chart,create_line_chart
+from src.utilitary.utils import map_column_with_join
+from src.components.component import custom_metric
 
 st.set_page_config(page_title="Carte des Accidents", page_icon="🗺️", layout="wide")
 
@@ -96,17 +100,6 @@ def add_datetime_column(df: pl.DataFrame) -> pl.DataFrame:
         .alias("date")
     )
 
-
-def map_column_with_join(df: pl.DataFrame, col: str, mapping: Dict, 
-                         new_col: str, default: str = "Inconnu") -> pl.DataFrame:
-    """Mappe une colonne en utilisant une jointure."""
-    map_df = pl.DataFrame({col: list(mapping.keys()), new_col: list(mapping.values())})
-    return (
-        df.join(map_df, on=col, how="left")
-        .with_columns(pl.col(new_col).fill_null(default))
-    )
-
-
 def add_gender_column(df: pl.DataFrame) -> pl.DataFrame:
     """Ajoute une colonne genre."""
     return map_column_with_join(df, "sexe", SEXE_MAP, "Genre")
@@ -149,84 +142,65 @@ def aggregate_by_column(df: pl.DataFrame, col: str, sort_by: str = None) -> pl.D
     return result
 
 
-def create_choropleth_map(data: pl.DataFrame, geojson: dict) -> px.choropleth:
-    """Crée une carte choroplèthe des accidents par département."""
-    # Convertir en pandas pour Plotly
-    df_pandas = data.to_pandas()
-    
-    fig = px.choropleth_map(df_pandas, 
-                        geojson=geojson, 
-                        locations='code', 
-                        featureidkey="properties.code",
-                        color='accidents',
-                        color_continuous_scale="Reds",
-                        range_color=(df_pandas["accidents"].min(), df_pandas["accidents"].max()),
-                        map_style="carto-positron",
-                        zoom=4, 
-                        center = {"lat": 46.232193, "lon": 2.209667},
-                        opacity=0.5,
-                        labels={'accidents':'accidents'},
-)
+def create_choropleth_map(data: pl.DataFrame, geojson: dict):
+    import plotly.express as px
 
-    fig.update_layout(margin={"r":0,"t":0,"l":0,"b":0})
+    df = data.to_pandas()
+    df["code"] = df["code"].astype(str)
+    df["accidents"] = df["accidents"].astype(float)
+
+    fig = px.choropleth(
+        df,
+        geojson=geojson,
+        locations="code",
+        featureidkey="properties.code",
+        color="accidents",
+        color_continuous_scale="amp",
+        range_color=(df["accidents"].min(), df["accidents"].max()),
+        labels={"accidents": "Nombre d'accidents"},
+    )
+
+    fig.update_geos(
+        fitbounds="locations",
+        visible=False,  # Pas de fond de carte pour rester centré sur la France
+        projection_type="mercator",
+    )
+
+    fig.update_traces(
+        marker_line_color='white',  # Bordures blanches
+        marker_line_width=1.5,  # Bordures plus épaisses
+    )
+
+    fig.update_layout(
+        margin={"r": 0, "t": 30, "l": 0, "b": 0},
+        title={
+            'text': "Accidents par département",
+            'x': 0.5,
+            'xanchor': 'center',
+            'font': {'size': 18, 'color': '#333'}
+        },
+        font=dict(family="Arial, sans-serif"),
+        paper_bgcolor='white',
+        plot_bgcolor='white',
+        dragmode="zoom",
+    )
+    
+    fig.update_coloraxes(
+        colorbar=dict(
+            thickness=15,
+            len=0.7,
+            title=dict(
+                text="Accidents",
+                side="right",
+                font=dict(size=12)
+            ),
+            tickfont=dict(size=11)
+        )
+    )
+
     return fig
 
 
-def create_gender_pie_chart(data: pl.DataFrame) -> alt.Chart:
-    """Crée un graphique en camembert pour la répartition par genre."""
-    return alt.Chart(data.to_pandas()).mark_arc(innerRadius=50).encode(
-        theta=alt.Theta("accidents:Q", title="Nombre"),
-        color=alt.Color("Genre:N", 
-                       scale=alt.Scale(range=COLORS["gender_palette"]),
-                       legend=alt.Legend(title="Genre")),
-        tooltip=["Genre", alt.Tooltip("accidents:Q", title="Nombre")]
-    ).properties(
-        title="Répartition par genre",
-        height=300
-    )
-
-
-def create_age_bar_chart(data: pl.DataFrame) -> alt.Chart:
-    """Crée un graphique en barres pour la répartition par âge."""
-    return alt.Chart(data.to_pandas()).mark_bar(color=COLORS["age_bar"]).encode(
-        x=alt.X("Age:Q", title="Âge", scale=alt.Scale(domain=[0, 100])),
-        y=alt.Y("accidents:Q", title="Nombre d'accidents"),
-        tooltip=["Age", alt.Tooltip("accidents:Q", title="Nombre")]
-    ).properties(
-        title="Répartition par âge",
-        height=300
-    )
-
-
-def create_trajet_bar_chart(data: pl.DataFrame) -> alt.Chart:
-    """Crée un graphique en barres pour les types de trajet."""
-    return alt.Chart(data.to_pandas()).mark_bar(color=COLORS["trajet_bar"]).encode(
-        y=alt.Y("trajet_txt:N", title="Type de trajet", sort="-x"),
-        x=alt.X("accidents:Q", title="Nombre d'accidents"),
-        tooltip=["trajet_txt", alt.Tooltip("accidents:Q", title="Nombre")]
-    ).properties(
-        title="Types de trajet",
-        height=300
-    )
-
-
-def create_monthly_line_chart(data: pl.DataFrame) -> alt.Chart:
-    """Crée un graphique en ligne pour l'évolution mensuelle."""
-    # Ajouter les noms de mois
-    data = map_column_with_join(data, "mois", MOIS_MAP, "mois_nom")
-    
-    return alt.Chart(data.to_pandas()).mark_line(
-        point=True,
-        color=COLORS["monthly_line"],
-        strokeWidth=3
-    ).encode(
-        x=alt.X("mois:O", title="Mois", axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("accidents:Q", title="Nombre d'accidents"),
-        tooltip=["mois_nom", alt.Tooltip("accidents:Q", title="Nombre")]
-    ).properties(
-        title="Évolution mensuelle des accidents",
-        height=400
-    )
 
 
 def create_sidebar_filters(min_date: dt.date, max_date: dt.date) -> Tuple[dt.date, dt.date]:
@@ -267,18 +241,30 @@ def main():
     # Affichage des métriques clés
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.metric("📊 Total accidents", f"{len(df_caract_filtered):,}")
+        custom_metric(label="Total accidents",value=f"{len(df_caract_filtered):,}",icon="📊",color="#6FB1F0")
+
     with col2:
-        st.metric("📅 Période", f"{start_date.strftime('%d/%m')} - {end_date.strftime('%d/%m')}")
+        custom_metric(label="Période",value=f"{start_date.strftime('%d/%m')} - {end_date.strftime('%d/%m')}",icon="📅",color="#6FB1F0")
+        
     with col3:
         avg_per_day = len(df_caract_filtered) / max((end_date - start_date).days, 1)
-        st.metric("📈 Moyenne/jour", f"{avg_per_day:.1f}")
-    
-    # Carte choroplèthe
-    st.subheader("Répartition géographique des accidents")
-    dept_data = aggregate_accidents_by_department(df_caract_filtered)
-    fig_map = create_choropleth_map(dept_data, geojson)
-    st.plotly_chart(fig_map)
+        custom_metric(label="Moyenne/jour",value=f"{avg_per_day:.1f}",icon="📈",color="#6FB1F0")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        # Évolution mensuelle
+        st.subheader("Évolution temporelle")
+        monthly_data = aggregate_by_column(df_caract_filtered, "mois", sort_by="mois")
+        st.altair_chart(create_line_chart(data=monthly_data, x="mois", y ="accidents", color ="red",height = 400), use_container_width=True)
+
+    with col2:
+        # Carte choroplèthe
+        st.subheader("Répartition géographique des accidents")
+        dept_data = aggregate_accidents_by_department(df_caract_filtered)
+        fig_map = create_choropleth_map(dept_data, geojson)
+        st.plotly_chart(fig_map)
+
     
     # Analyses statistiques
     st.subheader("Analyses statistiques")
@@ -287,21 +273,15 @@ def main():
     
     with col1:
         gender_data = aggregate_by_column(df_usagers, "Genre", sort_by="Genre")
-        st.altair_chart(create_gender_pie_chart(gender_data), use_container_width=True)
-    
+        st.altair_chart(create_pie_chart(data=gender_data,theta="accidents", color_col="Genre" , height= 300), use_container_width=True)
     with col2:
         age_data = aggregate_by_column(df_usagers, "Age", sort_by="Age")
-        st.altair_chart(create_age_bar_chart(age_data), use_container_width=True)
+        st.altair_chart(create_vertical_bar_chart(data=age_data,x="Age",y="accidents",color="red",height=300), use_container_width=True)
     
     with col3:
         trajet_data = aggregate_by_column(df_usagers, "trajet_txt")
-        st.altair_chart(create_trajet_bar_chart(trajet_data), use_container_width=True)
+        st.altair_chart(create_horizontal_bar_chart(data = trajet_data,y ="trajet_txt", x="accidents",y_title="Type de trajet",x_title="Nombre d'accidents", color= "blue",height = 300))
     
-    # Évolution mensuelle
-    st.subheader("Évolution temporelle")
-    monthly_data = aggregate_by_column(df_caract_filtered, "mois", sort_by="mois")
-    st.altair_chart(create_monthly_line_chart(monthly_data), use_container_width=True)
-
-
+    
 if __name__ == "__main__":
     main()

@@ -3,7 +3,8 @@ import polars as pl
 import altair as alt
 from typing import Dict, Tuple
 from src.constants.mappings import GRAV_MAP, SEXE_MAP, CATU_MAP, TRAJET_MAP
-from src.plots.figures import create_pie_chart, create_horizontal_bar_chart, create_pyramid_chart
+from src.plots.figures import create_pie_chart, create_horizontal_bar_chart, create_pyramid_chart, create_area_chart, create_grouped_bar_chart
+from src.utilitary.utils import map_column_with_join
 
 st.set_page_config(page_title="Profil des Victimes", page_icon="👥", layout="wide")
 
@@ -35,54 +36,6 @@ def load_data():
     )
     
     return df
-
-
-def map_column_with_join(df: pl.DataFrame, col: str, mapping: Dict, 
-                         new_col: str, default: str = None) -> pl.DataFrame:
-    """Mappe une colonne en utilisant une jointure."""
-    map_df = pl.DataFrame({
-        col: list(mapping.keys()), 
-        new_col: list(mapping.values())
-    })
-    df = df.join(map_df, on=col, how="left")
-    
-    if default is not None:
-        df = df.with_columns(pl.col(new_col).fill_null(default))
-    
-    return df
-
-
-def create_area_chart(data: pl.DataFrame, x: str, y: str, color: str,
-                     color_config: Dict, height: int = 400, x_domain: Tuple = None) -> alt.Chart:
-    """Crée un graphique en aires empilées."""
-    chart = alt.Chart(data.to_pandas()).mark_area(opacity=0.7).encode(
-        x=alt.X(f"{x}:Q", title=x.capitalize()),
-        y=alt.Y(f"{y}:Q", title=y.replace("_", " ").title(), stack="zero"),
-        color=alt.Color(f"{color}:N", 
-                       legend=alt.Legend(title=color.capitalize()),
-                       scale=alt.Scale(**color_config)),
-        tooltip=[x, color, y]
-    ).properties(height=height)
-    
-    if x_domain:
-        chart = chart.encode(
-            x=alt.X(f"{x}:Q", title=x.capitalize(), scale=alt.Scale(domain=list(x_domain)))
-        )
-    
-    return chart
-
-
-def create_grouped_bar_chart(data: pl.DataFrame, x: str, y: str, color: str,
-                             height: int = 350) -> alt.Chart:
-    """Crée un graphique en barres groupées."""
-    return alt.Chart(data.to_pandas()).mark_bar().encode(
-        x=alt.X(f"{x}:N", title=x.capitalize()),
-        y=alt.Y(f"{y}:Q", title=y.capitalize()),
-        color=alt.Color(f"{color}:N", legend=alt.Legend(title=color.replace("_", " ").title())),
-        xOffset=f"{color}:N",
-        tooltip=[color, x, y]
-    ).properties(height=height)
-
 
 def filter_victims(df: pl.DataFrame) -> pl.DataFrame:
     """Filtre pour ne garder que les victimes (blessés et tués)."""

@@ -1,8 +1,7 @@
 import streamlit as st
 import polars as pl
 from typing import Dict, List, Tuple, Optional
-from dataclasses import dataclass
-
+from src.components.component import custom_metric
 st.set_page_config(page_title="Vue d'ensemble", page_icon="📊", layout="wide")
 
 # Configuration des couleurs et styles
@@ -25,44 +24,6 @@ RAIN_CONDITIONS = [2, 3]
 WET_SURFACE = [2, 3, 4]
 CURVE_TYPES = [2, 3, 4]
 SLOPE_TYPES = [2, 3, 4]
-
-
-@dataclass
-class MetricConfig:
-    """Configuration pour une métrique personnalisée."""
-    label: str
-    value: str
-    icon: str
-    color: str = COLORS["primary"]
-    delta: Optional[str] = None
-    delta_color: str = "normal"
-
-
-def custom_metric(label: str, value: str, icon: str, color: str = COLORS["primary"]):
-    """Crée une métrique stylisée personnalisée."""
-    st.markdown(f"""
-        <div style="
-            background: linear-gradient(135deg, {color}15 0%, {color}05 100%);
-            border-left: 4px solid {color};
-            border-radius: 10px;
-            padding: 20px;
-            margin: 10px 0;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        ">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 2em;">{icon}</span>
-                <div style="flex: 1;">
-                    <p style="margin: 0; color: #666; font-size: 0.85em; font-weight: 500;">
-                        {label}
-                    </p>
-                    <p style="margin: 5px 0 0 0; color: #1f1f1f; font-size: 1.8em; font-weight: 700;">
-                        {value}
-                    </p>
-                </div>
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
 
 @st.cache_data
 def load_data() -> Tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
@@ -296,10 +257,10 @@ def main():
     
     # Statistiques générales
     display_section("📊 Statistiques Générales", [
-        ("Nombre total d'accidents", format_number(total_accidents), "🚗", COLORS["danger"]),
-        ("Personnes tuées", format_number(casualties["killed"]), "💀", COLORS["danger"]),
-        ("Blessés graves", format_number(casualties["serious"]), "🚑", COLORS["warning"]),
-        ("Blessés légers", format_number(casualties["light"]), "🩹", COLORS["success"])
+        ("Nombre total d'accidents", format_number(total_accidents), "🚗", "#FF4B4B"),
+        ("Personnes tuées", format_number(casualties["killed"]), "💀", "#FF4B4B"),
+        ("Blessés graves", format_number(casualties["serious"]), "🚑", "#FF4B4B"),
+        ("Blessés légers", format_number(casualties["light"]), "🩹", "#FF4B4B")
     ])
     
     # Analyse démographique
@@ -309,10 +270,10 @@ def main():
     drivers_killed = get_killed_by_category(df_usagers, USER_CATEGORY["driver"])
     
     display_section("👥 Analyse Démographique", [
-        ("Femmes tuées", format_number(women_killed), "👩", COLORS["info"]),
-        ("Hommes tués", format_number(men_killed), "👨", COLORS["secondary"]),
-        ("Âge moyen des usagers", f"{avg_age:.1f} ans", "📅", COLORS["primary"]),
-        ("Conducteurs tués", format_number(drivers_killed), "🚘", COLORS["danger"])
+        ("Femmes tuées", format_number(women_killed), "👩", "#5300EC"),
+        ("Hommes tués", format_number(men_killed), "👨", "#5300EC"),
+        ("Âge moyen des usagers", f"{avg_age:.1f} ans", "📅", "#5300EC"),
+        ("Conducteurs tués", format_number(drivers_killed), "🚘", "#5300EC")
     ])
     
     # Répartition temporelle
@@ -322,10 +283,10 @@ def main():
     weekend_accidents = get_weekend_accidents(df_caract)
     
     display_section("🕐 Répartition Temporelle", [
-        ("Mois le plus accidentogène", most_dangerous_month, "📆", COLORS["warning"]),
-        ("Jour le plus accidentogène", most_dangerous_day, "📅", COLORS["danger"]),
-        ("Accidents de nuit", format_percentage(night_pct), "🌙", COLORS["secondary"]),
-        ("Accidents le week-end", format_number(weekend_accidents), "🎉", COLORS["info"])
+        ("Mois le plus accidentogène", most_dangerous_month, "📆", "#FBFF07FF"),
+        ("Jour le plus accidentogène", most_dangerous_day, "📅", "#FBFF07FF"),
+        ("Accidents de nuit", format_percentage(night_pct), "🌙", "#FBFF07FF"),
+        ("Accidents le week-end", format_number(weekend_accidents), "🎉", "#FBFF07FF")
     ])
     
     # Conditions environnementales
@@ -335,10 +296,10 @@ def main():
     fog_accidents = get_fog_accidents(df_caract)
     
     display_section("🌦️ Conditions Environnementales", [
-        ("Accidents par temps de pluie", format_number(rain_accidents), "🌧️", COLORS["secondary"]),
-        ("Conditions normales", format_percentage(normal_pct), "☀️", COLORS["success"]),
-        ("Chaussée mouillée/glissante", format_number(wet_surface), "💧", COLORS["info"]),
-        ("Accidents avec brouillard", format_number(fog_accidents), "🌫️", COLORS["warning"])
+        ("Accidents par temps de pluie", format_number(rain_accidents), "🌧️", "#0077FFFF"),
+        ("Conditions normales", format_percentage(normal_pct), "☀️", "#0077FFFF"),
+        ("Chaussée mouillée/glissante", format_number(wet_surface), "💧", "#0077FFFF"),
+        ("Accidents avec brouillard", format_number(fog_accidents), "🌫️", "#0077FFFF")
     ])
     
     # Infrastructure & Circulation
@@ -348,10 +309,10 @@ def main():
     roundabout = get_roundabout_accidents(df_caract)
     
     display_section("🛣️ Infrastructure & Circulation", [
-        ("En agglomération", format_percentage(urban_pct), "🏙️", COLORS["primary"]),
-        ("Accidents en intersection", format_number(intersection_accidents), "🚦", COLORS["warning"]),
-        ("Sur routes départementales", format_number(dept_road), "🛣️", COLORS["secondary"]),
-        ("Accidents sur giratoire", format_number(roundabout), "🔄", COLORS["info"])
+        ("En agglomération", format_percentage(urban_pct), "🏙️", "#008B1ED6"),
+        ("Accidents en intersection", format_number(intersection_accidents), "🚦", "#008B1ED6"),
+        ("Sur routes départementales", format_number(dept_road), "🛣️", "#008B1ED6"),
+        ("Accidents sur giratoire", format_number(roundabout), "🔄", "#008B1ED6")
     ])
     
     # Facteurs dominants
@@ -361,10 +322,10 @@ def main():
     multiple = get_multiple_collisions(df_caract)
     
     display_section("⚠️ Facteurs Dominants", [
-        ("Collisions frontales", format_number(frontal), "💥", COLORS["danger"]),
-        ("Sans collision", format_number(no_collision), "🚗", COLORS["success"]),
-        ("Piétons victimes", format_number(pedestrian), "🚶", COLORS["warning"]),
-        ("Collisions multiples (3+ véh.)", format_number(multiple), "🚙", COLORS["danger"])
+        ("Collisions frontales", format_number(frontal), "💥", "#FFA600D5"),
+        ("Sans collision", format_number(no_collision), "🚗", "#FFA600D5"),
+        ("Piétons victimes", format_number(pedestrian), "🚶", "#FFA600D5"),
+        ("Collisions multiples (3+ véh.)", format_number(multiple), "🚙","#FFA600D5")
     ])
     
     # Analyse de gravité
@@ -374,10 +335,10 @@ def main():
     passengers_killed = get_killed_by_category(df_usagers, USER_CATEGORY["passenger"])
     
     display_section("🔴 Analyse de Gravité", [
-        ("Taux de mortalité", format_percentage(mortality_rate, 2), "📉", COLORS["danger"]),
-        ("Accidents mortels", format_number(fatal_accidents), "☠️", COLORS["danger"]),
-        ("Tués hors agglomération", format_number(killed_outside), "🛣️", COLORS["warning"]),
-        ("Passagers tués", format_number(passengers_killed), "🧑‍🤝‍🧑", COLORS["danger"])
+        ("Taux de mortalité", format_percentage(mortality_rate, 2), "📉", "#FF0000D4"),
+        ("Accidents mortels", format_number(fatal_accidents), "☠️", "#FF0000D4"),
+        ("Tués hors agglomération", format_number(killed_outside), "🛣️", "#FF0000D4"),
+        ("Passagers tués", format_number(passengers_killed), "🧑‍🤝‍🧑", "#FF0000D4")
     ])
     
     # Circulation et Conditions
@@ -387,10 +348,10 @@ def main():
     slopes = get_slope_accidents(df_lieux)
     
     display_section("🚦 Circulation et Conditions", [
-        ("Accidents à sens unique", format_number(one_way), "➡️", COLORS["info"]),
-        ("Chaussées séparées", format_number(separated), "↔️", COLORS["secondary"]),
-        ("Accidents en courbe/virage", format_number(curves), "🔃", COLORS["warning"]),
-        ("Accidents en pente/dénivelé", format_number(slopes), "⛰️", COLORS["primary"])
+        ("Accidents à sens unique", format_number(one_way), "➡️", "#9B9B9BD3"),
+        ("Chaussées séparées", format_number(separated), "↔️", "#9B9B9BD3"),
+        ("Accidents en courbe/virage", format_number(curves), "🔃", "#9B9B9BD3"),
+        ("Accidents en pente/dénivelé", format_number(slopes), "⛰️", "#9B9B9BD3")
     ])
 
 
