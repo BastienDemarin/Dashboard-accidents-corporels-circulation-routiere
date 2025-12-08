@@ -3,7 +3,8 @@ import polars as pl
 import altair as alt
 from typing import Dict, List
 from src.constants.mappings import CATV_MAP, MOTOR_MAP, OBS_MAP, GRAV_MAP, CHOC_MAP, MANV_MAP
-from src.plots.figures import create_horizontal_bar_chart, create_pie_chart
+from src.plots.figures import create_horizontal_bar_chart, create_pie_chart, create_grouped_bar_chart
+from src.utilitary.utils import map_column_with_join
 st.set_page_config(page_title="Types de Véhicules", page_icon="🚗", layout="wide")
 
 # 
@@ -29,31 +30,13 @@ def load_data():
     df_usagers = pl.read_csv("data/usagers-2024.csv", separator=";").drop_nulls()
     return df_vehicules, df_usagers
 
-
-def map_column_with_dict(df: pl.DataFrame, col: str, mapping: Dict, new_col: str) -> pl.DataFrame:
-    """Mappe une colonne avec un dictionnaire en utilisant replace pour les types numériques."""
-    if df.schema[col] in (pl.Int64, pl.Int32, pl.Int16, pl.Int8):
-        # Pour les colonnes numériques, convertir en string puis utiliser replace
-        return df.with_columns(
-            pl.col(col)
-            .cast(pl.Utf8)
-            .replace({str(k): v for k, v in mapping.items()})
-            .alias(new_col)
-        )
-    else:
-        # Pour les autres types, utiliser map_elements
-        return df.with_columns(
-            pl.col(col).map_elements(lambda x: mapping.get(x), return_dtype=pl.Utf8).alias(new_col)
-        )
-
-
 def analyze_top_vehicles(df_vehicules: pl.DataFrame, top_n: int = 10) -> pl.DataFrame:
     """Analyse le top N des véhicules impliqués."""
     return (
         df_vehicules
         .group_by("catv")
         .agg(pl.count().alias("nombre"))
-        .pipe(map_column_with_dict, "catv", CATV_MAP, "categorie")
+        .pipe(map_column_with_join, "catv", CATV_MAP, "categorie")
         .sort("nombre", descending=True)
         .head(top_n)
     )
@@ -66,7 +49,7 @@ def analyze_motorization(df_vehicules: pl.DataFrame) -> pl.DataFrame:
         .filter(pl.col("motor").is_in(list(MOTOR_MAP.keys())))
         .group_by("motor")
         .agg(pl.count().alias("nombre"))
-        .pipe(map_column_with_dict, "motor", MOTOR_MAP, "type_motor")
+        .pipe(map_column_with_join, "motor", MOTOR_MAP, "type_motor")
     )
 
 
@@ -77,7 +60,7 @@ def analyze_obstacles(df_vehicules: pl.DataFrame, top_n: int = 8) -> pl.DataFram
         .filter(pl.col("obs").is_in(list(OBS_MAP.keys())))
         .group_by("obs")
         .agg(pl.count().alias("nombre"))
-        .pipe(map_column_with_dict, "obs", OBS_MAP, "obstacle")
+        .pipe(map_column_with_join, "obs", OBS_MAP, "obstacle")
         .sort("nombre", descending=True)
         .head(top_n)
     )
@@ -90,8 +73,8 @@ def analyze_victims_by_vehicle(df_vehicules: pl.DataFrame, df_usagers: pl.DataFr
         df_vehicules
         .join(df_usagers, on=["Num_Acc", "id_vehicule"])
         .filter(pl.col("grav").is_in(list(GRAV_MAP.keys())))
-        .pipe(map_column_with_dict, "catv", CATV_MAP, "vehicule")
-        .pipe(map_column_with_dict, "grav", GRAV_MAP, "gravite")
+        .pipe(map_column_with_join, "catv", CATV_MAP, "vehicule")
+        .pipe(map_column_with_join, "grav", GRAV_MAP, "gravite")
         .filter(pl.col("vehicule").is_not_null())
         .group_by(["vehicule", "gravite"])
         .agg(pl.count().alias("nombre"))
@@ -110,7 +93,7 @@ def analyze_collision_points(df_vehicules: pl.DataFrame) -> pl.DataFrame:
         .filter(pl.col("choc").is_in(list(CHOC_MAP.keys())))
         .group_by("choc")
         .agg(pl.count().alias("nombre"))
-        .pipe(map_column_with_dict, "choc", CHOC_MAP, "point_choc")
+        .pipe(map_column_with_join, "choc", CHOC_MAP, "point_choc")
         .sort("nombre", descending=True)
     )
 
@@ -122,26 +105,10 @@ def analyze_maneuvers(df_vehicules: pl.DataFrame, top_n: int = 10) -> pl.DataFra
         .filter(pl.col("manv").is_in(list(MANV_MAP.keys())))
         .group_by("manv")
         .agg(pl.count().alias("nombre"))
-        .pipe(map_column_with_dict, "manv", MANV_MAP, "manoeuvre")
+        .pipe(map_column_with_join, "manv", MANV_MAP, "manoeuvre")
         .sort("nombre", descending=True)
         .head(top_n)
     )
-
-
-def create_stacked_bar_chart(data: pl.DataFrame, x: str, y: str, color: str, 
-                             color_config: Dict, height: int = 400) -> alt.Chart:
-    """Crée un graphique en barres empilées avec configuration de couleurs."""
-    return alt.Chart(data.to_pandas()).mark_bar().encode(
-        x=alt.X(f"{x}:N", title=x.replace("_", " ").title()),
-        y=alt.Y(f"{y}:Q", title=y.replace("_", " ").title()),
-        color=alt.Color(
-            f"{color}:N",
-            legend=alt.Legend(title=color.replace("_", " ").title()),
-            scale=alt.Scale(**color_config)
-        ),
-        xOffset=f"{color}:N",
-        tooltip=[x, color, y]
-    ).properties(height=height)
 
 
 def main():
@@ -183,7 +150,7 @@ def main():
     st.subheader("Gravité des victimes selon le type de véhicule")
     veh_victimes = analyze_victims_by_vehicle(df_vehicules, df_usagers, PRIORITY_VEHICLES)
     st.altair_chart(
-        create_stacked_bar_chart(veh_victimes, "vehicule", "nombre", "gravite", SEVERITY_COLORS),
+        create_grouped_bar_chart(veh_victimes, "vehicule", "nombre", "gravite"),
         use_container_width=True
     )
     

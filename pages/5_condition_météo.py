@@ -3,7 +3,8 @@ import polars as pl
 import altair as alt
 from typing import Dict, List
 from src.constants.mappings import ATM_MAP, SURF_MAP, LUM_MAP, GRAV_MAP
-from src.plots.figures import create_horizontal_bar_chart, create_pie_chart
+from src.plots.figures import create_horizontal_bar_chart, create_pie_chart, create_grouped_bar_chart
+from src.utilitary.utils import map_column_with_join
 
 st.set_page_config(page_title="Conditions Météo", page_icon="🌦️", layout="wide")
 
@@ -30,45 +31,6 @@ def load_data():
     df_lieux = pl.read_csv("data/lieux-2024.csv", separator=";").drop_nulls()
     df_usagers = pl.read_csv("data/usagers-2024.csv", separator=";").drop_nulls()
     return df_caract, df_lieux, df_usagers
-
-
-def map_column_with_join(df: pl.DataFrame, col: str, mapping: Dict, 
-                         new_col: str, default: str = "Autres") -> pl.DataFrame:
-    """
-    Mappe une colonne en utilisant une jointure.
-    Plus performant pour les grands DataFrames.
-    """
-    map_df = pl.DataFrame({
-        col: list(mapping.keys()), 
-        new_col: list(mapping.values())
-    })
-    return (
-        df.join(map_df, on=col, how="left")
-        .with_columns(pl.col(new_col).fill_null(default))
-    )
-
-def create_grouped_bar_chart(data: pl.DataFrame, x: str, y: str, color: str,
-                             color_config: Dict = None, height: int = 400) -> alt.Chart:
-    """Crée un graphique en barres groupées."""
-    chart = alt.Chart(data.to_pandas()).mark_bar().encode(
-        x=alt.X(f"{x}:N", title=x.replace("_", " ").title()),
-        y=alt.Y(f"{y}:Q", title=y.replace("_", " ").title()),
-        xOffset=f"{color}:N",
-        tooltip=[x, color, y]
-    ).properties(height=height)
-    
-    if color_config:
-        chart = chart.encode(
-            color=alt.Color(f"{color}:N", title=color.replace("_", " ").title(),
-                          scale=alt.Scale(**color_config))
-        )
-    else:
-        chart = chart.encode(
-            color=alt.Color(f"{color}:N", title=color.replace("_", " ").title(),
-                          scale=alt.Scale(range=COLORS["palette"]))
-        )
-    
-    return chart
 
 
 def analyze_atmospheric_conditions(df_caract: pl.DataFrame) -> pl.DataFrame:
@@ -187,7 +149,7 @@ def main():
     st.subheader("Gravité des accidents selon l'état de la surface")
     surf_gravite = analyze_severity_by_surface(df_lieux, df_usagers)
     st.altair_chart(
-        create_grouped_bar_chart(surf_gravite, "surface", "nombre", "gravite", SEVERITY_CONFIG),
+        create_grouped_bar_chart(surf_gravite, "surface", "nombre", "gravite"),
         use_container_width=True
     )
 

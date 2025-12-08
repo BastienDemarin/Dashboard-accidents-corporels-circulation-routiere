@@ -4,7 +4,7 @@ import altair as alt
 from typing import Dict
 from src.constants.mappings import MOIS_MAP, JOUR_MAP, SHORT_JOUR_MAP, LUM_MAP
 from src.plots.figures import create_vertical_bar_chart, create_pie_chart, create_line_chart, create_heatmap
-
+from src.utilitary.utils import map_column_with_join
 st.set_page_config(page_title="Analyse Temporelle", page_icon="📅", layout="wide")
 
 # Configuration des couleurs
@@ -25,19 +25,6 @@ COLOR_SCHEMES = {
 def load_data():
     """Charge et nettoie les données."""
     return pl.read_csv("data/caract-2024.csv", separator=";").drop_nulls()
-
-
-def map_column_with_join(df: pl.DataFrame, col: str, mapping: Dict, 
-                         new_col: str, default: str = "Inconnu") -> pl.DataFrame:
-    """Mappe une colonne en utilisant une jointure."""
-    map_df = pl.DataFrame({
-        col: list(mapping.keys()), 
-        new_col: list(mapping.values())
-    })
-    return (
-        df.join(map_df, on=col, how="left")
-        .with_columns(pl.col(new_col).fill_null(default))
-    )
 
 
 def add_date_column(df: pl.DataFrame) -> pl.DataFrame:

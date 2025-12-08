@@ -1,5 +1,6 @@
 import polars as pl
 import altair as alt
+from typing import Dict, Tuple
 
 def create_horizontal_bar_chart(data: pl.DataFrame, x: str, y: str, color: str, 
                      height: int = 400, x_title: str = None, y_title: str = None) -> alt.Chart:
@@ -70,4 +71,36 @@ def create_pyramid_chart(data: pl.DataFrame, x: str, y: str, color: str, height:
         y=alt.Y(f"{y}:O", title="Tranche d'âge"),
         color=alt.Color(f"{color}:N", legend=alt.Legend(title="Sexe")),
         tooltip=[y, color, "len"]
+    ).properties(height=height)
+
+
+def create_area_chart(data: pl.DataFrame, x: str, y: str, color: str,
+                     color_config: Dict, height: int = 400, x_domain: Tuple = None) -> alt.Chart:
+    """Crée un graphique en aires empilées."""
+    chart = alt.Chart(data.to_pandas()).mark_area(opacity=0.7).encode(
+        x=alt.X(f"{x}:Q", title=x.capitalize()),
+        y=alt.Y(f"{y}:Q", title=y.replace("_", " ").title(), stack="zero"),
+        color=alt.Color(f"{color}:N", 
+                       legend=alt.Legend(title=color.capitalize()),
+                       scale=alt.Scale(**color_config)),
+        tooltip=[x, color, y]
+    ).properties(height=height)
+    
+    if x_domain:
+        chart = chart.encode(
+            x=alt.X(f"{x}:Q", title=x.capitalize(), scale=alt.Scale(domain=list(x_domain)))
+        )
+    
+    return chart
+
+
+def create_grouped_bar_chart(data: pl.DataFrame, x: str, y: str, color: str,
+                             height: int = 350) -> alt.Chart:
+    """Crée un graphique en barres groupées."""
+    return alt.Chart(data.to_pandas()).mark_bar().encode(
+        x=alt.X(f"{x}:N", title=x.capitalize()),
+        y=alt.Y(f"{y}:Q", title=y.capitalize()),
+        color=alt.Color(f"{color}:N", legend=alt.Legend(title=color.replace("_", " ").title())),
+        xOffset=f"{color}:N",
+        tooltip=[color, x, y]
     ).properties(height=height)
