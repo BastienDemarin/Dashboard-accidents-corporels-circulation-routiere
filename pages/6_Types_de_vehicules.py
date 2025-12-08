@@ -118,7 +118,7 @@ def main():
     st.title("🚗 Analyse par Types de Véhicules")
     
     # Top 10 des véhicules
-    st.subheader("Top 10 des véhicules impliqués")
+    st.subheader("Top 10 des véhicules impliqués",divider="gray")
     vehicules_cat = analyze_top_vehicles(df_vehicules)
     st.altair_chart(
         create_horizontal_bar_chart(vehicules_cat, "nombre", "categorie", COLORS["primary"],
@@ -130,7 +130,7 @@ def main():
     col1, col2 = st.columns(2)
     
     with col1:
-        st.subheader("Motorisation des véhicules")
+        st.subheader("Motorisation des véhicules",divider="gray")
         motorisation = analyze_motorization(df_vehicules)
         st.altair_chart(
             create_pie_chart(motorisation, "nombre", "type_motor"),
@@ -138,39 +138,42 @@ def main():
         )
     
     with col2:
-        st.subheader("Obstacles heurtés")
-        obstacles = analyze_obstacles(df_vehicules)
+        # Victimes par type de véhicule
+        st.subheader("Gravité des victimes selon le type de véhicule",divider="gray")
+        veh_victimes = analyze_victims_by_vehicle(df_vehicules, df_usagers, PRIORITY_VEHICLES)
         st.altair_chart(
-            create_horizontal_bar_chart(obstacles, "nombre", "obstacle", COLORS["secondary"],
-                           height=350, x_title="Nombre", y_title=""),
+            create_grouped_bar_chart(veh_victimes, "vehicule", "nombre", "gravite"),
             use_container_width=True
         )
     
-    # Victimes par type de véhicule
-    st.subheader("Gravité des victimes selon le type de véhicule")
-    veh_victimes = analyze_victims_by_vehicle(df_vehicules, df_usagers, PRIORITY_VEHICLES)
-    st.altair_chart(
-        create_grouped_bar_chart(veh_victimes, "vehicule", "nombre", "gravite"),
-        use_container_width=True
-    )
-    
-    # Point de choc
-    st.subheader("Point de choc initial")
-    choc = analyze_collision_points(df_vehicules)
-    st.altair_chart(
-        create_horizontal_bar_chart(choc, "nombre", "point_choc", COLORS["tertiary"],
-                        x_title="Nombre", y_title="Point de choc"),
-        use_container_width=True
-    )
-    
-    # Manœuvres
-    st.subheader("Principales manœuvres avant l'accident")
-    manoeuvres = analyze_maneuvers(df_vehicules)
-    st.altair_chart(
-        create_horizontal_bar_chart(manoeuvres, "nombre", "manoeuvre", COLORS["quaternary"],
-                        x_title="Nombre", y_title="Manœuvre"),
-        use_container_width=True
-    )
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.subheader("Obstacles heurtés",divider="gray")
+        obstacles = analyze_obstacles(df_vehicules)
+        st.altair_chart(
+            create_horizontal_bar_chart(obstacles, "nombre", "obstacle", color="darkred"
+                                        , x_title="Nombre", y_title=""),
+            use_container_width=True
+        )
+    with col2:
+        # Point de choc
+        st.subheader("Point de choc initial",divider="gray")
+        choc = analyze_collision_points(df_vehicules)
+        st.altair_chart(
+            create_horizontal_bar_chart(choc, "nombre", "point_choc", color="darkgreen",
+                            x_title="Nombre", y_title="Point de choc"),
+            use_container_width=True
+        )
+    with col3:
+        # Manoeuvres
+        st.subheader("Principales manœuvres avant l'accident",divider="gray")
+        manoeuvres = analyze_maneuvers(df_vehicules)
+        st.altair_chart(
+            create_horizontal_bar_chart(manoeuvres, "nombre", "manoeuvre", color="darkblue",
+                            x_title="Nombre", y_title="Manœuvre"),
+            use_container_width=True
+        )
 
 
 if __name__ == "__main__":

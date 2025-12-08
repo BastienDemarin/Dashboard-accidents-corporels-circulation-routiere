@@ -1,29 +1,45 @@
+"""Application Streamlit - Vue d'ensemble des accidents 2024."""
 import streamlit as st
 import polars as pl
-from typing import Dict, List, Tuple, Optional
+from typing import List, Tuple
 from src.components.component import custom_metric
+from src.calculations.analytics import (
+    get_total_accidents,
+    get_all_casualties,
+    get_casualties_by_gender_and_severity,
+    get_average_age,
+    get_killed_by_category,
+    get_most_dangerous_month,
+    get_most_dangerous_day,
+    get_night_accidents_percentage,
+    get_weekend_accidents,
+    get_rain_accidents,
+    get_normal_conditions_percentage,
+    get_wet_surface_accidents,
+    get_fog_accidents,
+    get_urban_accidents_percentage,
+    get_intersection_accidents,
+    get_departmental_road_accidents,
+    get_roundabout_accidents,
+    get_frontal_collisions,
+    get_no_collision_accidents,
+    get_pedestrian_casualties,
+    get_multiple_collisions,
+    get_mortality_rate,
+    get_fatal_accidents,
+    get_killed_outside_urban,
+    get_one_way_accidents,
+    get_separated_lanes_accidents,
+    get_accidents_per_col_values,
+    SEVERITY_CODES,
+    GENDER_CODES,
+    USER_CATEGORY,
+    CURVE_TYPES,
+    SLOPE_TYPES,
+)
+
 st.set_page_config(page_title="Vue d'ensemble", page_icon="📊", layout="wide")
 
-# Configuration des couleurs et styles
-COLORS = {
-    "primary": "#FF4B4B",
-    "secondary": "#0068C9",
-    "success": "#29B09D",
-    "warning": "#FFA500",
-    "danger": "#FF4B4B",
-    "info": "#7DEFA1"
-}
-
-# Constantes
-CURRENT_YEAR = 2024
-SEVERITY_CODES = {"killed": 2, "serious": 3, "light": 4}
-GENDER_CODES = {"male": 1, "female": 2}
-USER_CATEGORY = {"driver": 1, "passenger": 2, "pedestrian": 3}
-NIGHT_CONDITIONS = [3, 4, 5]
-RAIN_CONDITIONS = [2, 3]
-WET_SURFACE = [2, 3, 4]
-CURVE_TYPES = [2, 3, 4]
-SLOPE_TYPES = [2, 3, 4]
 
 @st.cache_data
 def load_data() -> Tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
@@ -42,197 +58,6 @@ def format_number(value: int) -> str:
 def format_percentage(value: float, decimals: int = 1) -> str:
     """Formate un pourcentage."""
     return f"{value:.{decimals}f}%"
-
-
-# Fonctions d'analyse - Statistiques générales
-def get_total_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre total d'accidents."""
-    return df.height
-
-
-def get_casualties_by_severity(df: pl.DataFrame, severity: int) -> int:
-    """Retourne le nombre de victimes par gravité."""
-    return df.filter(pl.col("grav") == severity).height
-
-
-def get_all_casualties(df: pl.DataFrame) -> Dict[str, int]:
-    """Retourne toutes les statistiques de victimes."""
-    return {
-        "killed": get_casualties_by_severity(df, SEVERITY_CODES["killed"]),
-        "serious": get_casualties_by_severity(df, SEVERITY_CODES["serious"]),
-        "light": get_casualties_by_severity(df, SEVERITY_CODES["light"])
-    }
-
-
-# Fonctions d'analyse - Démographie
-def get_casualties_by_gender_and_severity(df: pl.DataFrame, gender: int, severity: int) -> int:
-    """Retourne le nombre de victimes par genre et gravité."""
-    return df.filter((pl.col("sexe") == gender) & (pl.col("grav") == severity)).height
-
-
-def get_average_age(df: pl.DataFrame) -> float:
-    """Calcule l'âge moyen des usagers."""
-    return df.with_columns(
-        (CURRENT_YEAR - pl.col("an_nais")).alias("age")
-    ).select("age").to_series().mean()
-
-
-def get_killed_by_category(df: pl.DataFrame, category: int) -> int:
-    """Retourne le nombre de tués par catégorie d'usager."""
-    return df.filter(
-        (pl.col("catu") == category) & (pl.col("grav") == SEVERITY_CODES["killed"])
-    ).height
-
-
-# Fonctions d'analyse - Temporel
-def get_most_dangerous_month(df: pl.DataFrame) -> str:
-    """Retourne le mois le plus accidentogène."""
-    month_names = {
-        1: "Janvier", 2: "Février", 3: "Mars", 4: "Avril", 5: "Mai", 6: "Juin",
-        7: "Juillet", 8: "Août", 9: "Septembre", 10: "Octobre", 11: "Novembre", 12: "Décembre"
-    }
-    month_num = df.group_by("mois").len().sort("len", descending=True).head(1).select("mois").item()
-    return month_names.get(month_num, str(month_num))
-
-
-def get_most_dangerous_day(df: pl.DataFrame) -> str:
-    """Retourne le jour le plus accidentogène."""
-    return (
-        df.group_by(["jour", "mois"])
-        .len()
-        .sort("len", descending=True)
-        .head(1)
-        .with_columns(
-            (pl.col("jour").cast(pl.String) + "/" + pl.col("mois").cast(pl.String)).alias("date")
-        )
-        .select("date")
-        .item()
-    )
-
-
-def get_night_accidents_percentage(df: pl.DataFrame, total: int) -> float:
-    """Retourne le pourcentage d'accidents de nuit."""
-    night_accidents = df.filter(pl.col("lum").is_in(NIGHT_CONDITIONS)).height
-    return (night_accidents / total) * 100
-
-
-def get_weekend_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents le week-end."""
-    return df.with_columns(pl.col("jour").cast(pl.Int32)).filter(
-        pl.col("jour").is_in([6, 7])
-    ).height
-
-
-# Fonctions d'analyse - Conditions environnementales
-def get_rain_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents par temps de pluie."""
-    return df.filter(pl.col("atm").is_in(RAIN_CONDITIONS)).height
-
-
-def get_normal_conditions_percentage(df: pl.DataFrame, total: int) -> float:
-    """Retourne le pourcentage d'accidents en conditions normales."""
-    normal = df.filter(pl.col("atm") == 1).height
-    return (normal / total) * 100
-
-
-def get_wet_surface_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents sur chaussée mouillée."""
-    return df.filter(pl.col("surf").is_in(WET_SURFACE)).height
-
-
-def get_fog_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents avec brouillard."""
-    return df.filter(pl.col("atm") == 5).height
-
-
-# Fonctions d'analyse - Infrastructure
-def get_urban_accidents_percentage(df: pl.DataFrame, total: int) -> float:
-    """Retourne le pourcentage d'accidents en agglomération."""
-    urban = df.filter(pl.col("agg") == 2).height
-    return (urban / total) * 100
-
-
-def get_intersection_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents en intersection."""
-    return df.filter(pl.col("int") != 1).height
-
-
-def get_departmental_road_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents sur routes départementales."""
-    return df.filter(pl.col("catr") == 3).height
-
-
-def get_roundabout_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents sur giratoires."""
-    return df.filter(pl.col("int") == 6).height
-
-
-# Fonctions d'analyse - Facteurs dominants
-def get_frontal_collisions(df: pl.DataFrame) -> int:
-    """Retourne le nombre de collisions frontales."""
-    return df.filter(pl.col("col") == 1).height
-
-
-def get_no_collision_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents sans collision."""
-    return df.filter(pl.col("col") == 7).height
-
-
-def get_pedestrian_casualties(df: pl.DataFrame) -> int:
-    """Retourne le nombre de piétons victimes."""
-    return df.filter(
-        (pl.col("catu") == USER_CATEGORY["pedestrian"]) & 
-        (pl.col("grav").is_in(list(SEVERITY_CODES.values())))
-    ).height
-
-
-def get_multiple_collisions(df: pl.DataFrame) -> int:
-    """Retourne le nombre de collisions multiples."""
-    return df.filter(pl.col("col") == 5).height
-
-
-# Fonctions d'analyse - Gravité
-def get_mortality_rate(killed: int, total_users: int) -> float:
-    """Calcule le taux de mortalité."""
-    return (killed / total_users) * 100
-
-
-def get_fatal_accidents(df_caract: pl.DataFrame, df_usagers: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents mortels."""
-    return df_caract.join(
-        df_usagers.filter(pl.col("grav") == SEVERITY_CODES["killed"])
-        .select("Num_Acc").unique(),
-        on="Num_Acc"
-    ).height
-
-
-def get_killed_outside_urban(df_caract: pl.DataFrame, df_usagers: pl.DataFrame) -> int:
-    """Retourne le nombre de tués hors agglomération."""
-    return df_caract.join(
-        df_usagers.filter(pl.col("grav") == SEVERITY_CODES["killed"]),
-        on="Num_Acc"
-    ).filter(pl.col("agg") == 1).height
-
-
-# Fonctions d'analyse - Circulation
-def get_one_way_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents à sens unique."""
-    return df.filter(pl.col("circ") == "1").height
-
-
-def get_separated_lanes_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents sur chaussées séparées."""
-    return df.filter(pl.col("circ") == "3").height
-
-
-def get_curve_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents en courbe."""
-    return df.filter(pl.col("plan").is_in(CURVE_TYPES)).height
-
-
-def get_slope_accidents(df: pl.DataFrame) -> int:
-    """Retourne le nombre d'accidents en pente."""
-    return df.filter(pl.col("prof").is_in(SLOPE_TYPES)).height
 
 
 def display_section(title: str, metrics: List[Tuple[str, str, str, str]]):
@@ -264,8 +89,12 @@ def main():
     ])
     
     # Analyse démographique
-    women_killed = get_casualties_by_gender_and_severity(df_usagers, GENDER_CODES["female"], SEVERITY_CODES["killed"])
-    men_killed = get_casualties_by_gender_and_severity(df_usagers, GENDER_CODES["male"], SEVERITY_CODES["killed"])
+    women_killed = get_casualties_by_gender_and_severity(
+        df_usagers, GENDER_CODES["female"], SEVERITY_CODES["killed"]
+    )
+    men_killed = get_casualties_by_gender_and_severity(
+        df_usagers, GENDER_CODES["male"], SEVERITY_CODES["killed"]
+    )
     avg_age = get_average_age(df_usagers)
     drivers_killed = get_killed_by_category(df_usagers, USER_CATEGORY["driver"])
     
@@ -325,7 +154,7 @@ def main():
         ("Collisions frontales", format_number(frontal), "💥", "#FFA600D5"),
         ("Sans collision", format_number(no_collision), "🚗", "#FFA600D5"),
         ("Piétons victimes", format_number(pedestrian), "🚶", "#FFA600D5"),
-        ("Collisions multiples (3+ véh.)", format_number(multiple), "🚙","#FFA600D5")
+        ("Collisions multiples (3+ véh.)", format_number(multiple), "🚙", "#FFA600D5")
     ])
     
     # Analyse de gravité
@@ -344,8 +173,8 @@ def main():
     # Circulation et Conditions
     one_way = get_one_way_accidents(df_lieux)
     separated = get_separated_lanes_accidents(df_lieux)
-    curves = get_curve_accidents(df_lieux)
-    slopes = get_slope_accidents(df_lieux)
+    curves = get_accidents_per_col_values(df_lieux, "plan", CURVE_TYPES)
+    slopes = get_accidents_per_col_values(df_lieux, "prof", SLOPE_TYPES)
     
     display_section("🚦 Circulation et Conditions", [
         ("Accidents à sens unique", format_number(one_way), "➡️", "#9B9B9BD3"),

@@ -108,50 +108,47 @@ def main():
     
     st.title("🌦️ Conditions Météorologiques")
     
-    # Conditions atmosphériques
-    st.subheader("Répartition par conditions atmosphériques")
-    conditions = analyze_atmospheric_conditions(df_caract)
-    st.altair_chart(
-        create_horizontal_bar_chart(conditions, "nombre", "condition", COLORS["main"],
-                        x_title="Nombre d'accidents", y_title="Condition"),
-        use_container_width=True
-    )
     
     # Layout 2 colonnes
     col1, col2 = st.columns(2)
     
     with col1:
-        st.subheader("État de la surface")
+        # Conditions atmosphériques
+        st.subheader("Répartition par conditions atmosphériques",divider="blue")
+        conditions = analyze_atmospheric_conditions(df_caract)
+        st.altair_chart(
+            create_horizontal_bar_chart(conditions, "nombre", "condition", COLORS["main"],
+                            x_title="Nombre d'accidents", y_title="Condition",height=400),
+            use_container_width=True
+        )
+
+
+
+        st.subheader("État de la surface",divider="blue")
         surface = analyze_surface_conditions(df_lieux)
         st.altair_chart(
             create_pie_chart(surface, "nombre", "etat_surf"),
             use_container_width=True
         )
-    
+
+        
+
     with col2:
-        st.subheader("Impact météo sur la mortalité")
+        st.subheader("Impact météo sur la mortalité",divider="blue")
         meteo_gravite = analyze_weather_mortality(df_caract, df_usagers)
         st.altair_chart(
             create_horizontal_bar_chart(meteo_gravite, "tues", "meteo", COLORS["alt"],
-                           height=350, x_title="Nombre de tués", y_title="Condition"),
+                           height=400, x_title="Nombre de tués", y_title="Condition"),
             use_container_width=True
         )
-    
-    # Météo vs Luminosité
-    st.subheader("Conditions atmosphériques selon la luminosité")
-    meteo_lum = analyze_weather_by_light(df_caract, PRIORITY_WEATHER)
-    st.altair_chart(
-        create_grouped_bar_chart(meteo_lum, "luminosite", "nombre", "meteo"),
-        use_container_width=True
-    )
-    
-    # Gravité selon surface
-    st.subheader("Gravité des accidents selon l'état de la surface")
-    surf_gravite = analyze_severity_by_surface(df_lieux, df_usagers)
-    st.altair_chart(
-        create_grouped_bar_chart(surf_gravite, "surface", "nombre", "gravite"),
-        use_container_width=True
-    )
+        
+        # Gravité selon surface
+        st.subheader("Gravité des accidents selon l'état de la surface",divider="blue")
+        surf_gravite = analyze_severity_by_surface(df_lieux, df_usagers)
+        st.altair_chart(
+            create_grouped_bar_chart(surf_gravite, "surface", "nombre", "gravite",height=400),
+            use_container_width=True
+        )
 
 
 if __name__ == "__main__":

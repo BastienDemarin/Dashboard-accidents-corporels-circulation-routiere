@@ -114,50 +114,55 @@ def main():
     
     st.title("📅 Analyse Temporelle des Accidents")
     
-    # Accidents par mois
-    st.subheader("Répartition des accidents par mois")
-    accidents_mois = analyze_accidents_by_month(df_caract)
-    st.altair_chart(
-        create_vertical_bar_chart(accidents_mois, "mois_nom", "nombre", COLORS["primary"],
-                        x_title="Mois", y_title="Nombre d'accidents"),
-        use_container_width=True
-    )
+    
     
     # Layout 2 colonnes
     col1, col2 = st.columns(2)
     
     with col1:
-        st.subheader("Accidents par jour de la semaine")
-        accidents_jour = analyze_accidents_by_weekday(df_caract)
+    # Accidents par mois
+        st.subheader("Répartition des accidents par mois",divider="orange")
+        accidents_mois = analyze_accidents_by_month(df_caract)
         st.altair_chart(
-            create_vertical_bar_chart(accidents_jour, "jour_nom", "nombre", COLORS["secondary"],
-                           height=350, x_title="Jour", y_title="Nombre"),
+            create_vertical_bar_chart(accidents_mois, "mois_nom", "nombre", color="orange",
+                            x_title="Mois", y_title="Nombre d'accidents"),
+            use_container_width=True
+        )    
+
+
+        # Accidents par heure
+        st.subheader("Répartition des accidents par tranche horaire",divider="orange")
+        accidents_heure = analyze_accidents_by_hour(df_caract)
+        st.altair_chart(
+            create_line_chart(accidents_heure, "heure", "nombre", COLORS["line"],
+                            x_domain=[0, 23]),
             use_container_width=True
         )
     
     with col2:
-        st.subheader("Conditions de luminosité")
+        st.subheader("Accidents par jour de la semaine",divider="orange")
+        accidents_jour = analyze_accidents_by_weekday(df_caract)
+        st.altair_chart(
+            create_vertical_bar_chart(accidents_jour, "jour_nom", "nombre", color="orange",
+                           height=400, x_title="Jour", y_title="Nombre"),
+            use_container_width=True
+        )
+
+
+        st.subheader("Conditions de luminosité",divider="orange")
         accidents_lum = analyze_accidents_by_light(df_caract)
         st.altair_chart(
             create_pie_chart(accidents_lum, "nombre", "luminosite"),
             use_container_width=True
         )
-    
-    # Accidents par heure
-    st.subheader("Répartition des accidents par tranche horaire")
-    accidents_heure = analyze_accidents_by_hour(df_caract)
-    st.altair_chart(
-        create_line_chart(accidents_heure, "heure", "nombre", COLORS["line"],
-                         x_domain=[0, 23]),
-        use_container_width=True
-    )
+
     
     # Heatmap
-    st.subheader("Heatmap : Jour de la semaine × Heure")
+    st.subheader("Heatmap : Jour de la semaine × Heure",divider="orange")
     heatmap_data = analyze_heatmap_data(df_caract)
     st.altair_chart(
         create_heatmap(heatmap_data, "heure", "jour_nom", "nombre",
-                      color_scheme=COLOR_SCHEMES["heatmap"]),
+                      color_scheme=COLOR_SCHEMES["heatmap"],height=400),
         use_container_width=True
     )
 
